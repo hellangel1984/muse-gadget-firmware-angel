@@ -1,0 +1,5 @@
+# Test build for Angel (2026-12-17): X-Men screen only, no dragon
+# radar, so he can test the emblem screen and the swipe to it on
+# their own. The radar code (with its optimized renderer) stays in
+# the tree; this fragment only switches it off for this build.
+CONFIG_MUSE_RADAR=n

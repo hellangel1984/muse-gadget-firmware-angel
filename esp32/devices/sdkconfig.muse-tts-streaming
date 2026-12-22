@@ -1,0 +1,5 @@
+# TTS streaming build for Angel (2026-12-17): same composition as the
+# approved X-Men redesign build (no dragon radar; the optimized radar
+# code stays in the tree for his later decision), plus the streaming
+# TTS with TLS preconnection on the tts-streaming branch.
+CONFIG_MUSE_RADAR=n
