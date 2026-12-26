@@ -43,6 +43,14 @@ static const muse_xmen_rgb_t press_palette[] = {
     { 240, 200, 40 },  /* amarillo #F0C828 */
     { 240, 64, 144 },  /* rosa    #F04090 */
     { 24, 184, 216 },  /* cian    #18B8D8 */
+    { 220, 20, 60 },   /* carmesi #DC143C (Angel, 2026-12-25: 16 colores) */
+    { 0, 200, 160 },   /* turquesa #00C8A0 */
+    { 120, 220, 40 },  /* lima    #78DC28 */
+    { 255, 90, 90 },   /* coral   #FF5A5A */
+    { 90, 90, 255 },   /* indigo  #5A5AFF */
+    { 255, 170, 0 },   /* ambar   #FFAA00 */
+    { 180, 0, 255 },   /* violeta #B400FF */
+    { 0, 255, 200 },   /* menta   #00FFC8 */
 };
 
 const muse_xmen_style_t muse_xmen_style_default = {

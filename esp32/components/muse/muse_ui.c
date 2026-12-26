@@ -182,6 +182,7 @@ static bool s_small;
 static bool s_tall;         /* compact, with room above and below Muse (StickS3) */
 static bool s_long;         /* tall enough for a page of the reply under Muse */
 static int s_canvas_px;     /* Muse's size on screen */
+static bool s_full_avatar;  /* Angel 2026-12-25: viking fills the 466 round panel */
 static int s_dy;            /* full layout: offset from a 466 px tall screen */
 static lv_indev_t *s_indev;
 static lv_obj_t *s_tv;
@@ -1456,6 +1457,12 @@ static void set_answer(int which)
         lv_obj_set_style_transform_pivot_y(s_reply_lbl, l->h / l->scale / 2, 0);
         lv_obj_align(s_reply_lbl, LV_ALIGN_CENTER, 0, l->top + l->h / 2);
         lv_obj_set_style_text_align(s_reply_lbl, l->align, 0);
+        /* Over the full-size viking the reply needs its dark band; the
+         * read layout keeps the plain label on black. */
+        bool band = s_full_avatar && which == ANSWER_HEARD;
+        lv_obj_set_style_bg_color(s_reply_lbl, lv_color_black(), 0);
+        lv_obj_set_style_bg_opa(s_reply_lbl, band ? LV_OPA_60 : LV_OPA_TRANSP, 0);
+        lv_obj_set_style_radius(s_reply_lbl, band ? 12 : 0, 0);
     }
     move_muse(l ? l->px : s_canvas_px, l ? l->y : s_big_y);
 }
@@ -1621,15 +1628,23 @@ static void build_answer(lv_obj_t *face, int ring_in)
     int h = 3 * pitch - CAPTION_LINE_SPACE;
     int art_bottom = l->y + l->px / 2 - ART_BLANK_ROWS * cell;
     set_reply_box(l, CAPTION_W / cw, 3, reply_bottom(CAPTION_W, ring_in) - h, cw, pitch);
-    for (int c = 24; c > l->cols; c--) {   /* wider if it still clears Muse */
-        int top = reply_bottom(c * cw, ring_in) - h;
-        if (top >= art_bottom + 6 && fits_across(c * cw, top, ring_in)) {
-            set_reply_box(l, c, 3, top, cw, pitch);
-            break;
+    if (s_full_avatar) {
+        /* Completo also while thinking/speaking (Angel, 2026-12-25): the
+         * canvas does not shrink for the reply; the three lines sit over
+         * the viking's lower beard on a dark band (set_answer()). */
+        l->px = s_canvas_px;
+        l->y = 0;
+    } else {
+        for (int c = 24; c > l->cols; c--) {   /* wider if it still clears Muse */
+            int top = reply_bottom(c * cw, ring_in) - h;
+            if (top >= art_bottom + 6 && fits_across(c * cw, top, ring_in)) {
+                set_reply_box(l, c, 3, top, cw, pitch);
+                break;
+            }
         }
-    }
-    if (l->top < art_bottom + 6) {
-        l->y -= art_bottom + 6 - l->top;   /* no room under Muse: it moves up */
+        if (l->top < art_bottom + 6) {
+            l->y -= art_bottom + 6 - l->top;   /* no room under Muse: it moves up */
+        }
     }
 
     s_ring_in = ring_in;
@@ -2196,7 +2211,9 @@ static void build_screen(void)
     int meter_y = cap_top - 6 - METER_SEG_PX / 2;
     int art_bottom = meter_y - METER_SEG_PX / 2 - 4;
     s_big_y = s_small ? 0 : art_bottom - (s_canvas_px / 2 - ART_BLANK_ROWS * (s_canvas_px / MUSE_PX_W));
-    if (s_home) {
+    if (s_full_avatar) {
+        s_big_y = 0;   /* completo: centred on the panel, chrome on top */
+    } else if (s_home) {
         s_big_y = s_hg.muse_y;
     }
 #if CONFIG_MUSE_BOARD_SPOTPEAR_ESP32_AI_128
@@ -2279,6 +2296,17 @@ static void build_screen(void)
     /* Same rule as the state label: a square 128 px screen centres Muse over
      * these rows, so there's nowhere to put this without covering the face. */
     lv_obj_set_flag(s_name_lbl, LV_OBJ_FLAG_HIDDEN, s_small && !s_tall && s_h < 200);
+    if (s_full_avatar && !s_home) {
+        /* State/name sit over the viking's forehead now: dark band
+         * behind each so they stay legible (labels size to content). */
+        lv_obj_t *band_lbls[] = { s_state_lbl, s_name_lbl };
+        for (size_t i = 0; i < sizeof(band_lbls) / sizeof(band_lbls[0]); i++) {
+            lv_obj_set_style_bg_color(band_lbls[i], lv_color_black(), 0);
+            lv_obj_set_style_bg_opa(band_lbls[i], LV_OPA_50, 0);
+            lv_obj_set_style_radius(band_lbls[i], 8, 0);
+            lv_obj_set_style_pad_hor(band_lbls[i], 8, 0);
+        }
+    }
     if (s_home) {
         /* The home's date / state line says these (muse_home.c). */
         lv_obj_add_flag(s_state_lbl, LV_OBJ_FLAG_HIDDEN);
@@ -2392,6 +2420,13 @@ static void build_screen(void)
         return;
     }
     /* Fixed height: a longer caption ends in dots rather than growing into the ring. */
+    if (s_full_avatar) {
+        /* Over the full-size viking's beard: same dark band the heard
+         * reply gets in set_answer(), so captions stay legible. */
+        lv_obj_set_style_bg_color(s_caption_lbl, lv_color_black(), 0);
+        lv_obj_set_style_bg_opa(s_caption_lbl, LV_OPA_60, 0);
+        lv_obj_set_style_radius(s_caption_lbl, 12, 0);
+    }
     lv_obj_set_size(s_caption_lbl, CAPTION_W, cap_h);
     lv_obj_set_style_text_line_space(s_caption_lbl, CAPTION_LINE_SPACE, 0);
     lv_label_set_long_mode(s_caption_lbl, LV_LABEL_LONG_MODE_DOTS);
@@ -4517,6 +4552,22 @@ esp_err_t muse_ui_start(void)
     if (s_home) {
         muse_home_geom(s_w, s_h, muse_board->round, muse_board->corner_px, &s_hg);
         s_canvas_px = s_hg.muse_px;
+        s_dy = 0;
+    }
+    /* Angel chose the viking completo (2026-12-25): on the 466 round
+     * panel the canvas is the whole panel, centred, with or without the
+     * v1.0 home. (First cut put this inside `if (s_home)`, but this
+     * build has no BLE gadget audio, so MUSE_HOME_UI=0, s_home stayed
+     * false and the canvas never grew past 320: Angel flashed it and
+     * saw no change.) Either chrome (home time/date/buttons, or the
+     * non-home ring, status/state/name labels, caption, meter, button
+     * icons) is built after the canvas, so it stays on top and keeps
+     * its geometry/touch; the plush (boot/error/off) is drawn at its
+     * old 256 px inside the canvas by muse_pixel_scale(). Strips grow
+     * once at boot: 2 x 466x16 RGB565 instead of 2 x 320x16. */
+    s_full_avatar = muse_board->touch && muse_board->round && s_w == 466 && s_h == 466;
+    if (s_full_avatar) {
+        s_canvas_px = 466;
         s_dy = 0;
     }
 
